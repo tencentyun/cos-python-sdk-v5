@@ -70,6 +70,9 @@ maplist = {
     "CallbackVar": "x-cos-callback-var",
     'RenameSource': 'x-cos-rename-source',
     'ForbidOverwrite': 'x-cos-forbid-overwrite',
+    "ObjectLockRetainUntilDate": "x-cos-object-lock-retain-until-date",
+    "ObjectLockMode": 'x-cos-object-lock-mode',
+    'ObjectLockLegalHold': 'x-cos-object-lock-legal-hold',
 }
 
 
