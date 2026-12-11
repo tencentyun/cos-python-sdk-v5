@@ -32,8 +32,10 @@ RAPID_REGIONS = frozenset((
     u'ap-seoul', u'ap-chongqing', u'na-ashburn', u'ap-bangkok',
     u'ap-tokyo', u'ap-nanjing', u'ap-tianjin', u'ap-shenzhen',
     u'ap-taipei', u'sl-saopaulo', u'ap-others', u'ap-qingyuan',
-    u'ap-jakarta', u'sa-saopaulo', u'ap-guiyang', u'me-saudi-arabia',
-    u'ap-zhongwei', u'na-queretaro', u'ap-johorbahru', u'ap-osaka',
+    u'ap-jakarta', u'sa-saopaulo', u'ap-guiyang', u'ap-shanghai-adc',
+    u'me-saudi-arabia', u'ap-zhongwei', u'na-queretaro', u'ap-johorbahru',
+    u'ap-osaka', u'ap-beijing-cs', u'ap-zhongwei-adc', u'ap-chengdu-sx',
+    u'ap-chengdu-cs',
 ))
 _RAPID_REGION_ALIASES = {
     u'cosgz': u'ap-guangzhou',
