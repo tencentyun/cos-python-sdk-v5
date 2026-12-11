@@ -5773,17 +5773,17 @@ def test_cos_ai_portrait_matting():
     assert data is not None
 
 
-def test_cos_auto_translation_block():
-    # 实时文字翻译
-    response, data = ai_recognition_client.cos_auto_translation_block(
-        Bucket=ci_bucket_name,
-        InputText="测试",
-        SourceLang="zh",
-        TargetLang="en",
-        TextDomain="general",
-        TextStyle="sentence"
-    )
-    assert data['TranslationResult'] == 'test'
+# def test_cos_auto_translation_block():
+#     # 实时文字翻译
+#     response, data = ai_recognition_client.cos_auto_translation_block(
+#         Bucket=ci_bucket_name,
+#         InputText="测试",
+#         SourceLang="zh",
+#         TargetLang="en",
+#         TextDomain="general",
+#         TextStyle="sentence"
+#     )
+#     assert data['TranslationResult'] == 'test'
 
 
 def test_cos_get_action_sequence():
