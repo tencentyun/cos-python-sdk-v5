@@ -299,8 +299,9 @@ class TestParseAndBucket(unittest.TestCase):
             u'ap-bangkok', u'ap-tokyo', u'ap-nanjing', u'ap-tianjin',
             u'ap-shenzhen', u'ap-taipei', u'sl-saopaulo', u'ap-others',
             u'ap-qingyuan', u'ap-jakarta', u'sa-saopaulo', u'ap-guiyang',
-            u'me-saudi-arabia', u'ap-zhongwei', u'na-queretaro',
-            u'ap-johorbahru', u'ap-osaka',
+            u'ap-shanghai-adc', u'me-saudi-arabia', u'ap-zhongwei',
+            u'na-queretaro', u'ap-johorbahru', u'ap-osaka', u'ap-beijing-cs',
+            u'ap-zhongwei-adc', u'ap-chengdu-sx', u'ap-chengdu-cs',
         ))
         self.assertEqual(RAPID_REGIONS, expected)
         self.assertEqual(normalize_rapid_region('cosgz'), u'ap-guangzhou')
@@ -310,8 +311,29 @@ class TestParseAndBucket(unittest.TestCase):
         self.assertEqual(
             rapid_service_domain_for_region('ap-nanjing'),
             u'service.cosrapid.ap-nanjing.myqcloud.com')
-        with self.assertRaises(CosClientError):
-            rapid_endpoint_for_region('ap-unsupported')
+        for region in (u'ap-shanghai-adc', u'ap-zhongwei-adc',
+                       u'ap-beijing-cs', u'ap-chengdu-sx', u'ap-chengdu-cs'):
+            self.assertEqual(
+                rapid_endpoint_for_region(region),
+                u'cosrapid.%s.myqcloud.com' % region)
+            self.assertEqual(
+                rapid_service_domain_for_region(region),
+                u'service.cosrapid.%s.myqcloud.com' % region)
+            self.assertEqual(
+                parse_bucket_name_from_host(
+                    u'%s.cosrapid.%s.myqcloud.com' % (RAPID_BUCKET, region)),
+                RAPID_BUCKET)
+            conf = CosConfig(
+                Region=region, SecretId=BASE_AK, SecretKey=BASE_SK,
+                EnableRapidDomain=True)
+            self.assertEqual(conf._endpoint, u'cosrapid.%s.myqcloud.com' % region)
+            self.assertEqual(
+                conf._rapid_service_domain,
+                u'service.cosrapid.%s.myqcloud.com' % region)
+            self.assertTrue(should_use_session_auth(conf, RAPID_BUCKET))
+        for unsupported in (u'ap-unsupported', u'ap-shanghai-fsi'):
+            with self.assertRaises(CosClientError):
+                rapid_endpoint_for_region(unsupported)
 
     def test_rapid_endpoint_or_domain_can_supply_missing_region(self):
         endpoint_conf = CosConfig(
