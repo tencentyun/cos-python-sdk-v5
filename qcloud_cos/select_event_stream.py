@@ -78,11 +78,7 @@ class EventStream():
 
     def get_select_result(self):
         """获取查询结果"""
-        data = b""
-        for event in self:
-            if 'Records' in event:
-                data += event['Records']['Payload']
-        return data
+        return b''.join(event['Records']['Payload'] for event in self if 'Records' in event)
 
     def get_select_result_to_file(self, file_name):
         """保存查询结果到文件"""
