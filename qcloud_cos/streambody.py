@@ -3,6 +3,16 @@ import os
 import uuid
 
 
+def _replace_file(source, destination):
+    if hasattr(os, 'replace'):
+        os.replace(source, destination)
+    else:
+        # Python 2 on Windows cannot rename over an existing file.
+        if os.name == 'nt' and os.path.exists(destination):
+            os.remove(destination)
+        os.rename(source, destination)
+
+
 class StreamBody(object):
     def __init__(self, rt):
         self._rt = rt
@@ -49,27 +59,37 @@ class StreamBody(object):
     def get_stream_to_file(self, file_name, disable_tmp_file=False, auto_decompress=False):
         """保存流到本地文件"""
         self._read_len = 0
-        tmp_file_name = "{file_name}_{uuid}".format(file_name=file_name, uuid=uuid.uuid4().hex)
-        if disable_tmp_file:
-            tmp_file_name = file_name
+        tmp_file_name = file_name
+        if not disable_tmp_file:
+            tmp_file_name = "{file_name}_{uuid}".format(file_name=file_name, uuid=uuid.uuid4().hex)
         chunk_size = 1024 * 1024
-        with open(tmp_file_name, 'wb') as fp:
-            while True:
-                chunk = self.read(chunk_size, auto_decompress)
-                if not chunk:
-                    break
-                self._read_len += len(chunk)
-                fp.write(chunk)
+        fp = open(tmp_file_name, 'wb')
+        cleanup = not disable_tmp_file
+        try:
+            with fp:
+                while True:
+                    chunk = self.read(chunk_size, auto_decompress)
+                    if not chunk:
+                        break
+                    self._read_len += len(chunk)
+                    fp.write(chunk)
 
-        if not self._use_chunked and not (
-                self._use_encoding and auto_decompress) and self._read_len != self._content_len:
-            if os.path.exists(tmp_file_name):
-                os.remove(tmp_file_name)
-            raise IOError("download failed with incomplete file")
-        if file_name != tmp_file_name:
-            if os.path.exists(file_name):
-                os.remove(file_name)
-            os.rename(tmp_file_name, file_name)
+            if not self._use_chunked and not (
+                    self._use_encoding and auto_decompress) and self._read_len != self._content_len:
+                # Incomplete downloads are discarded even in direct-write mode.
+                cleanup = True
+                raise IOError("download failed with incomplete file")
+
+            if not disable_tmp_file:
+                _replace_file(tmp_file_name, file_name)
+                cleanup = False
+        finally:
+            if cleanup:
+                try:
+                    os.remove(tmp_file_name)
+                except OSError:
+                    # Preserve the original download or rename error.
+                    pass
 
     def pget_stream_to_file(self, fdst, offset, expected_len, auto_decompress=False):
         """保存流到本地文件的offset偏移"""
