@@ -2069,7 +2069,7 @@ class CosS3Client(object):
         """
         xml_config = ""
         if AccessControlPolicy:
-            xml_config = format_xml(data=AccessControlPolicy, root='AccessControlPolicy')
+            xml_config = format_xml(data=format_acl_grantee_type(AccessControlPolicy), root='AccessControlPolicy')
         headers = mapped(kwargs)
         params = {'acl': ''}
         url = self._conf.uri(bucket=Bucket, path=Key)
