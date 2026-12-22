@@ -31,6 +31,8 @@ SECRET_KEY = os.environ["COS_SECRET_KEY"]
 TRAVIS_FLAG = os.environ["TRAVIS_FLAG"]
 REGION = os.environ['COS_REGION']
 APPID = os.environ['COS_APPID']
+OWNER_UIN = os.environ['COS_OWNER_UIN']
+SUB_UIN = os.environ['COS_SUB_UIN']
 FAILURE_MOCK_SERVER = os.environ['ERR_HOST']
 TEST_CI = os.environ["TEST_CI"]
 USE_CREDENTIAL_INST = os.environ["USE_CREDENTIAL_INST"]
@@ -429,6 +431,45 @@ def test_put_object_acl():
         Key=test_object,
         ACL='public-read'
     )
+
+
+def test_put_object_acl_with_access_control_policy():
+    """设置非空AccessControlPolicy的object acl并回读校验"""
+    owner_id = 'qcs::cam::uin/{0}:uin/{0}'.format(OWNER_UIN)
+    sub_id = 'qcs::cam::uin/{0}:uin/{0}'.format(SUB_UIN)
+    acp = {
+        'Owner': {
+            'ID': owner_id
+        },
+        'AccessControlList': [
+            {
+                'Grant': {
+                    'Grantee': {
+                        'Type': 'CanonicalUser',
+                        'URI': 'http://cam.qcloud.com/groups/global/AllUsers',
+                        'ID': sub_id
+                    },
+                    'Permission': 'FULL_CONTROL'
+                }
+            }
+        ]
+    }
+    client.put_object_acl(
+        Bucket=test_bucket,
+        Key=test_object,
+        AccessControlPolicy=acp
+    )
+    response = client.get_object_acl(Bucket=test_bucket, Key=test_object)
+    assert response
+    print(response)
+    grants = response['AccessControlList']['Grant']
+    if isinstance(grants, dict):
+        grants = [grants]
+    granteeType = None
+    for grant in grants:
+        if grant['Grantee'].get('Type') == 'CanonicalUser':
+            granteeType = grant['Grantee']['Type']
+    assert granteeType
 
 
 def test_get_object_acl():
