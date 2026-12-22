@@ -230,6 +230,29 @@ def format_xml(data, root):
     return xml_config
 
 
+def format_acl_grantee_type(data):
+    """将ACL中Grantee下的Type字段转换为XML属性@xsi:type，返回新的数据结构，不修改入参"""
+    if isinstance(data, list):
+        return [format_acl_grantee_type(i) for i in data]
+    if isinstance(data, dict):
+        result = {}
+        for key, value in data.items():
+            if key == 'Grantee' and isinstance(value, dict) and ('Type' in value or '@xsi:type' in value):
+                grantee = {}
+                for grantee_key, grantee_value in value.items():
+                    if grantee_key == 'Type':
+                        grantee['@xsi:type'] = grantee_value
+                    else:
+                        grantee[grantee_key] = format_acl_grantee_type(grantee_value)
+                if '@xmlns:xsi' not in grantee:
+                    grantee['@xmlns:xsi'] = 'http://www.w3.org/2001/XMLSchema-instance'
+                result[key] = grantee
+            else:
+                result[key] = format_acl_grantee_type(value)
+        return result
+    return data
+
+
 def format_values(data):
     """格式化headers和params中的values为bytes"""
     for i in data:
