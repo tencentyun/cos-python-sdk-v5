@@ -82,12 +82,18 @@ class ResumableDownLoader(object):
         if not result['success_all']:
             raise CosClientError('some download_part fail after max_retry, please download_file again')
 
+        if self.__enable_crc:
+            try:
+                self.__check_crc()
+            except CosClientError:
+                # None of the completed parts can be trusted on the next attempt.
+                os.remove(self.__tmp_file)
+                self.__del_record()
+                raise
+
         if os.path.exists(self.__dest_file_path):
             os.remove(self.__dest_file_path)
         os.rename(self.__tmp_file, self.__dest_file_path)
-
-        if self.__enable_crc:
-            self.__check_crc()
 
         self.__del_record()
         logger.debug('download success, bucket: {0}, key: {1}'.format(self.__bucket, self.__key))
@@ -211,7 +217,7 @@ class ResumableDownLoader(object):
     def __check_crc(self):
         logger.debug('start to check crc')
         c64 = crcmod.mkCrcFun(0x142F0E1EBA9EA3693, initCrc=0, xorOut=0xffffffffffffffff, rev=True)
-        with open(self.__dest_file_path, 'rb') as f:
+        with open(self.__tmp_file, 'rb') as f:
             local_crc64 = str(c64(f.read()))
         object_crc64 = self.__object_info['x-cos-hash-crc64ecma']
         if local_crc64 is not None and object_crc64 is not None and local_crc64 != object_crc64:
